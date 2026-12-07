@@ -45,13 +45,16 @@ export class Runner {
     const tasks = [];
     for (const { id } of this.store.due(this.now())) {
       if (this.active.size >= this.concurrency) break;
-      if (!this.active.has(id)) {
-        tasks.push(this.run(id).catch(error => {
-          if (!this.closed && error.status !== 409) this.onError(error);
-        }));
-      }
+      if (this.active.has(id)) continue;
+      tasks.push(this.#runScheduled(id));
     }
     await Promise.all(tasks);
+  }
+
+  #runScheduled(id) {
+    return this.run(id).catch(error => {
+      if (!this.closed && error.status !== 409) this.onError(error);
+    });
   }
 
   start() {
